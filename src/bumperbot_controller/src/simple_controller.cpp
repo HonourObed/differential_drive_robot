@@ -41,6 +41,11 @@ SimpleController::SimpleController (const std::string& name)
     odom_msg_.pose.pose.orientation.z = 0.0;
     odom_msg_.pose.pose.orientation.w = 1.0;
 
+    transform_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+    transfrom_stamped_.header.frame_id = "odom";
+    transfrom_stamped_.child_frame_id = "base_footprint";
+
+
 
     RCLCPP_INFO_STREAM(get_logger(), "The conversion matrix is \n" << speed_conversion_);
 }
@@ -94,7 +99,17 @@ void SimpleController::jointCallback( const sensor_msgs::msg::JointState & msg)
     odom_msg_.twist.twist.linear.x = linear;
     odom_msg_.twist.twist.angular.z = angular;
 
+    transfrom_stamped_.transform.translation.x = x_;
+    transfrom_stamped_.transform.translation.y = y_;
+    transfrom_stamped_.transform.rotation.x = q.x();
+    transfrom_stamped_.transform.rotation.y = q.y();
+    transfrom_stamped_.transform.rotation.z = q.z();
+    transfrom_stamped_.transform.rotation.w = q.w();
+    transfrom_stamped_.header.stamp = get_clock()->now();
+
     odom_pub_->publish(odom_msg_);
+
+    transform_broadcaster_->sendTransform(transfrom_stamped_);
 
 }
 
